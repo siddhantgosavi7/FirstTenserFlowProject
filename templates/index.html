@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wheat Leaf Disease Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Wheat Leaf Disease Detection</h1>
+      <p>Upload a wheat leaf photo to classify disease with your trained model.</p>
+    </header>
+
+    <main class="card">
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="upload-placeholder" id="placeholder">
+          <span class="icon">🌾</span>
+          <p>Drag & drop an image here, or <button type="button" class="link-btn" id="browseBtn">browse</button></p>
+          <p class="hint">JPG, PNG, JFIF — max 8 MB</p>
+        </div>
+        <img id="preview" class="preview hidden" alt="Uploaded leaf" />
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn secondary" id="clearBtn" disabled>Clear</button>
+        <button type="button" class="btn primary" id="predictBtn" disabled>Analyze leaf</button>
+      </div>
+
+      <div id="loading" class="loading hidden">Analyzing…</div>
+      <div id="error" class="alert error hidden"></div>
+
+      <section id="results" class="results hidden">
+        <div id="resultBanner" class="result-banner"></div>
+        <p id="confidenceText" class="confidence"></p>
+        <h2>All class scores</h2>
+        <ul id="scoresList" class="scores"></ul>
+      </section>
+    </main>
+
+    <footer>AI-based wheat disease detection — same model as the desktop app</footer>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const browseBtn = document.getElementById("browseBtn");
+    const dropZone = document.getElementById("dropZone");
+    const placeholder = document.getElementById("placeholder");
+    const preview = document.getElementById("preview");
+    const predictBtn = document.getElementById("predictBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const loading = document.getElementById("loading");
+    const errorBox = document.getElementById("error");
+    const results = document.getElementById("results");
+    const resultBanner = document.getElementById("resultBanner");
+    const confidenceText = document.getElementById("confidenceText");
+    const scoresList = document.getElementById("scoresList");
+
+    let selectedFile = null;
+
+    function hide(el) { el.classList.add("hidden"); }
+    function show(el) { el.classList.remove("hidden"); }
+
+    function setError(msg) {
+      if (msg) {
+        errorBox.textContent = msg;
+        show(errorBox);
+      } else {
+        hide(errorBox);
+      }
+    }
+
+    function setFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        setError("Please choose a valid image file.");
+        return;
+      }
+      selectedFile = file;
+      setError("");
+      hide(results);
+
+      const url = URL.createObjectURL(file);
+      preview.src = url;
+      preview.onload = () => URL.revokeObjectURL(url);
+      hide(placeholder);
+      show(preview);
+      predictBtn.disabled = false;
+      clearBtn.disabled = false;
+    }
+
+    browseBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) setFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedFile = null;
+      fileInput.value = "";
+      preview.src = "";
+      hide(preview);
+      show(placeholder);
+      hide(results);
+      setError("");
+      predictBtn.disabled = true;
+      clearBtn.disabled = true;
+    });
+
+    predictBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      setError("");
+      hide(results);
+      show(loading);
+      predictBtn.disabled = true;
+
+      const form = new FormData();
+      form.append("image", selectedFile);
+
+      try {
+        const res = await fetch("/predict", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+
+        renderScores(data.scores || []);
+
+        if (data.uncertain) {
+          resultBanner.className = "result-banner uncertain";
+          resultBanner.textContent = data.message;
+          confidenceText.textContent = `Confidence: ${data.confidence_percent}%`;
+        } else {
+          const healthy = data.is_healthy;
+          resultBanner.className = "result-banner " + (healthy ? "healthy" : "diseased");
+          resultBanner.textContent = `Disease: ${data.disease}`;
+          confidenceText.textContent =
+            `Confidence: ${data.confidence_percent}% · Status: ${data.status}`;
+        }
+        show(results);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        hide(loading);
+        predictBtn.disabled = false;
+      }
+    });
+
+    function renderScores(scores) {
+      scoresList.innerHTML = "";
+      const max = Math.max(...scores.map((s) => s.percent), 1);
+      scores
+        .sort((a, b) => b.percent - a.percent)
+        .forEach((s) => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <span class="label">${s.class}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${(s.percent / max) * 100}%"></div></div>
+            <span class="pct">${s.percent}%</span>`;
+          scoresList.appendChild(li);
+        });
+    }
+  </script>
+</body>
+</html>
