@@ -1,0 +1,14 @@
+venv/
+.venv*/
+__pycache__/
+*.py[cod]
+.env
+.DS_Store
+*.log
+
+# Large dataset — not needed for deployment
+Dataset/
+
+# Local-only artifacts
+*.h5
+!backend/wheat_model.h5

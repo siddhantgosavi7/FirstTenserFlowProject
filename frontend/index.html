@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wheat Leaf Disease Detection</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Wheat Leaf Disease Detection</h1>
+      <p>Upload a wheat leaf photo to classify disease with your trained model.</p>
+    </header>
+
+    <main class="card">
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="upload-placeholder" id="placeholder">
+          <span class="icon">🌾</span>
+          <p>Drag & drop an image here, or <button type="button" class="link-btn" id="browseBtn">browse</button></p>
+          <p class="hint">JPG, PNG, JFIF — max 8 MB</p>
+        </div>
+        <img id="preview" class="preview hidden" alt="Uploaded leaf" />
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn secondary" id="clearBtn" disabled>Clear</button>
+        <button type="button" class="btn primary" id="predictBtn" disabled>Analyze leaf</button>
+      </div>
+
+      <div id="loading" class="loading hidden">Analyzing… (first request may take ~1 min on free hosting)</div>
+      <div id="error" class="alert error hidden"></div>
+
+      <section id="results" class="results hidden">
+        <div id="resultBanner" class="result-banner"></div>
+        <p id="confidenceText" class="confidence"></p>
+        <h2>All class scores</h2>
+        <ul id="scoresList" class="scores"></ul>
+      </section>
+    </main>
+
+    <footer>AI-based wheat disease detection</footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
